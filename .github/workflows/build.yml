@@ -224,6 +224,18 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Бета или релиз (релиз — только если в архиве есть RELEASE.md)
+        run: |
+          set -e
+          if [ -f RELEASE.md ]; then echo "Релизная сборка: leshugan.fm"; exit 0; fi
+          GR=android/app/build.gradle
+          MAN=android/app/src/main/AndroidManifest.xml
+          STR=android/app/src/main/res/values/strings.xml
+          sed -i 's#applicationId "leshugan.fm"#applicationId "leshugan.fm.beta"#' "$GR"
+          grep -q 'applicationId "leshugan.fm.beta"' "$GR" || { echo "::error::Не удалось переключить на бету"; exit 1; }
+          sed -i -E 's#(<string name="(app_name|title_activity_main)">)[^<]*<#\1YevFiles Beta<#' "$STR"
+          sed -i 's#android:label="YevFiles"#android:label="YevFiles Beta"#g; s#leshugan\.fm\.shizuku#leshugan.fm.beta.shizuku#g' "$MAN"
+
       - name: Build signed release APK
         working-directory: android
         run: |
@@ -241,7 +253,8 @@ jobs:
           VER=$(node -p "require('./package.json').version" 2>/dev/null || echo "dev")
           DIR=android/app/build/outputs/apk/release
           SRC=$(ls "$DIR"/*.apk | head -1)
-          OUT="$DIR/YevFiles_$VER.apk"
+          NAME=YevFiles_Beta; [ -f "$GITHUB_WORKSPACE/RELEASE.md" ] && NAME=YevFiles
+          OUT="$DIR/${NAME}_$VER.apk"
           mv "$SRC" "$OUT"
           echo "apk=$OUT" >> "$GITHUB_OUTPUT"
           ls -la "$DIR"
