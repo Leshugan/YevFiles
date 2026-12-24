@@ -224,6 +224,14 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Проверки (имена, экран открывается, хранилище читается)
+        run: |
+          set -e
+          npm i --no-save --no-audit --no-fund jsdom@24.1.3 eslint@9.17.0
+          npx eslint -c test/lint.config.mjs --quiet src
+          node test/smoke.mjs
+          bash test/vault.sh
+
       - name: Бета или релиз (релиз — только если в архиве есть RELEASE.md)
         run: |
           set -e
